@@ -63,18 +63,25 @@ const collectArgumentMutations = (
 	functionLikeValueDeclaration: ts.SignatureDeclaration,
 ): readonly Mutation[] => {
 	const mutations: Mutation[] = [];
-	const visitableArguments = Math.min(
-		callingNode.arguments.length,
-		functionLikeValueDeclaration.parameters.length,
-	);
+	const { parameters } = functionLikeValueDeclaration;
+	const restChecker = parameters.at(-1)?.dotDotDotToken
+		? request.services.program.getTypeChecker()
+		: undefined;
+	const visitableArguments = restChecker
+		? callingNode.arguments.length
+		: Math.min(callingNode.arguments.length, parameters.length);
 
 	// Check the types of each argument being passed in against the declared parameter type
 	for (let i = 0; i < visitableArguments; i += 1) {
-		// We can ignore parameters that are 'any'
-		const typeOfParameter = getTypeAtLocationIfNotError(
-			request,
-			functionLikeValueDeclaration.parameters[i],
-		);
+		const argument = callingNode.arguments[i];
+		if (restChecker && ts.isSpreadElement(argument)) {
+			continue;
+		}
+
+		// The call provides the expected element type at each rest argument's position.
+		const typeOfParameter = restChecker
+			? restChecker.getContextualType(argument)
+			: getTypeAtLocationIfNotError(request, parameters[i]);
 		if (
 			typeOfParameter === undefined ||
 			isTypeFlagSetRecursively(typeOfParameter, ts.TypeFlags.Any)
@@ -82,20 +89,20 @@ const collectArgumentMutations = (
 			continue;
 		}
 
-		const typeOfArgument = getTypeAtLocationIfNotError(
-			request,
-			callingNode.arguments[i],
-		);
+		const typeOfArgument = getTypeAtLocationIfNotError(request, argument);
+		if (typeOfArgument === undefined) {
+			continue;
+		}
 
-		// If either null or undefined is missing in the argument, we'll need a ! mutation
-		if (
-			typeOfArgument !== undefined &&
-			isNullOrUndefinedMissingBetween(typeOfArgument, typeOfParameter)
-		) {
-			const argumentMutation = collectArgumentMutation(
-				request,
-				callingNode.arguments[i],
-			);
+		const needsAssertion = restChecker
+			? !restChecker.isTypeAssignableTo(typeOfArgument, typeOfParameter) &&
+				restChecker.isTypeAssignableTo(
+					restChecker.getNonNullableType(typeOfArgument),
+					typeOfParameter,
+				)
+			: isNullOrUndefinedMissingBetween(typeOfArgument, typeOfParameter);
+		if (needsAssertion) {
+			const argumentMutation = collectArgumentMutation(request, argument);
 			if (argumentMutation !== undefined) {
 				mutations.push(argumentMutation);
 			}
