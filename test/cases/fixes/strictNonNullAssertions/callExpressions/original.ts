@@ -67,6 +67,18 @@
 		takesString(textChild);
 	}
 
+	const optionalElements: (string | undefined)[] = [];
+	optionalElements.push(undefined, "value", undefined);
+
+	const requiredElements: string[] = [];
+	requiredElements.push("value", undefined);
+
+	function tupleArguments(...values: [string | undefined, boolean]) {}
+	tupleArguments(undefined, null);
+
+	function inferredArguments<T>(...values: T[]) {}
+	inferredArguments(undefined);
+
 	// Function results
 
 	function createsStringOrNull(): string | null {
