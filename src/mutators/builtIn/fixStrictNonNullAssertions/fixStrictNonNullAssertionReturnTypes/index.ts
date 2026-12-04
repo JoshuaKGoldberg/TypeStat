@@ -36,25 +36,28 @@ const visitFunctionWithBody = (
 	node: FunctionLikeDeclarationWithType,
 	request: FileMutationsRequest,
 ): Mutation | undefined => {
-	// Collect the type initially declared as returned and whether it contains null and/or undefined
 	const declaredType = getTypeAtLocationIfNotError(request, node.type);
+	const isAsyncFunction = !!(
+		ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Async
+	);
+	// Async functions can return the value that their declared promise resolves to.
+	const returnType =
+		declaredType !== undefined && isAsyncFunction
+			? request.services.program.getTypeChecker().getAwaitedType(declaredType)
+			: declaredType;
 
 	// If the node's explicit return type contains 'any', we can't infer anything
 	if (
-		declaredType === undefined ||
-		isTypeFlagSetRecursively(declaredType, ts.TypeFlags.Any)
+		returnType === undefined ||
+		isTypeFlagSetRecursively(returnType, ts.TypeFlags.Any)
 	) {
 		return undefined;
 	}
 
-	// If the type already has both null or undefined, all is well; rejoice!
-	const returningNull = isTypeFlagSetRecursively(
-		declaredType,
-		ts.TypeFlags.Null,
-	);
+	const returningNull = isTypeFlagSetRecursively(returnType, ts.TypeFlags.Null);
 	const returningUndefined = isTypeFlagSetRecursively(
-		declaredType,
-		ts.TypeFlags.Undefined,
+		returnType,
+		ts.TypeFlags.Undefined | (isAsyncFunction ? ts.TypeFlags.Void : 0),
 	);
 	if (returningNull && returningUndefined) {
 		return undefined;

@@ -75,6 +75,26 @@
 		return null!;
 	};
 
+	async function returnsAllowedUndefined(): Promise<string | undefined> {
+		return undefined;
+	}
+
+	const returnsAllowedNull = async (): Promise<string | null> => {
+		return null;
+	};
+
+	async function returnsAny(): Promise<any> {
+		return undefined;
+	}
+
+	async function returnsVoid(): Promise<void> {
+		return undefined;
+	}
+
+	async function returnsDisallowedUndefined(): Promise<string> {
+		return undefined!;
+	}
+
 	const lambdaIgnoresInnerMethods = (): string => {
 		(function (): string | undefined {
 			return undefined;
