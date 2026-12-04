@@ -202,7 +202,7 @@ exports[`files > both > options 1`] = `
 "[
   {
     "cleanups": {
-      "suppressTypeErrors": false
+      "suppressTypeErrors": true
     },
     "files": {
       "above": "/* Above file */",
