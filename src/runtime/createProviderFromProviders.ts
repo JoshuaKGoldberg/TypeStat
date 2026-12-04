@@ -32,18 +32,15 @@ export const createProviderFromProviders = (
 		}
 
 		const results = await provider();
-		if (!results) {
+		options = results?.newOptions ?? options;
+		const wave = results?.mutationsWave;
+		if (wave?.fileMutations === undefined) {
+			// A provider can finish without edits while later providers still have work.
 			provider = undefined;
 			return multiProvider();
 		}
 
-		options = results.newOptions ?? options;
-
-		if (results.mutationsWave?.fileMutations === undefined) {
-			return { fileMutations: undefined };
-		}
-
-		return results.mutationsWave;
+		return wave;
 	};
 
 	return multiProvider;
