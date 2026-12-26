@@ -10,5 +10,10 @@
 		takesStringOrBoolean(input);
 	}
 
+	function setValue(key: string, value: number | string | boolean) {}
+	setValue("count", 1);
+	setValue("label", "ready");
+	setValue("enabled", true);
+
 	function takesAny(input: any = {}) {}
 })();
