@@ -2,6 +2,7 @@ import { TextInsertMutation } from "automutate";
 import ts from "typescript";
 
 import { FileMutationsRequest } from "../../shared/fileMutator.js";
+import { printNewLine } from "../../shared/printing/newlines.js";
 import { printNamedTypeSummary } from "../../shared/printing/nodePrinting.js";
 import { TypeSummariesByName } from "./summarization.js";
 
@@ -23,24 +24,23 @@ export const addMissingTypesToType = (
 		return undefined;
 	}
 
-	return {
-		insertion,
-		range: {
-			begin: getEndInsertionPoint(node),
-		},
-		type: "text-insert",
-	};
-};
-
-const getEndInsertionPoint = ({
-	end,
-	members,
-}: ts.InterfaceDeclaration | ts.TypeLiteralNode) => {
-	if (members.length === 0) {
-		return end - 1;
+	let begin = node.end - 1;
+	const lastMember = node.members.at(-1);
+	if (lastMember) {
+		// Keep trailing comments with the last member and indentation with the brace.
+		const text = node.getSourceFile().text;
+		while (begin > lastMember.end && /[ \t]/u.test(text[begin - 1])) {
+			begin -= 1;
+		}
+		if (!/[\r\n]/u.test(text[begin - 1])) {
+			insertion =
+				printNewLine(request.options.parsedTsConfig.options) + insertion;
+		}
 	}
 
-	const lastMember = members[members.length - 1];
-
-	return Math.min(lastMember.end + 1, end);
+	return {
+		insertion,
+		range: { begin },
+		type: "text-insert",
+	};
 };

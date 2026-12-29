@@ -11,4 +11,7 @@
 		alreadyDeclared: true,
 		initiallyThere: true,
 	}).values.laterAssigned = true;
+
+	type Inline = { value: number };
+	new Container<Inline>({ value: 1, newProp: true });
 })();
