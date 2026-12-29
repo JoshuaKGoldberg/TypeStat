@@ -19,6 +19,14 @@ export const getMissingPropertyMutations = (
 		return undefined;
 	}
 
+	// Private names are scoped to the class and cannot be looked up by text.
+	if (
+		ts.isPrivateIdentifier(node.name) &&
+		request.services.program.getTypeChecker().getSymbolAtLocation(node.name)
+	) {
+		return undefined;
+	}
+
 	const codeFixes = getMissingPropertyCodeFixes(node, request);
 	if (codeFixes.length === 0) {
 		return undefined;
