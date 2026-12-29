@@ -20,4 +20,12 @@
 			return this._withGetterAndSetter;
 		}
 	}
+
+	class WaveTracker {
+		#count = 0;
+
+		reset() {
+			this.#count = 0;
+		}
+	}
 })();

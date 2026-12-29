@@ -1,3 +1,6 @@
 {
+	"compilerOptions": {
+		"target": "es2015"
+	},
 	"files": ["actual.ts"]
 }
