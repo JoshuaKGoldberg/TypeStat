@@ -13,4 +13,9 @@ initiallyThere?: boolean;
 		alreadyDeclared: true,
 		initiallyThere: true,
 	}).values.laterAssigned = true;
+
+	type Inline = { value: number
+newProp?: boolean;
+ };
+	new Container<Inline>({ value: 1, newProp: true });
 })();
